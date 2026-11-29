@@ -1,23 +1,35 @@
 # NXSpace
 
-**Será que seus jogos cabem?** Planejador de armazenamento para Nintendo Switch e Switch 2: escolha o console, adicione cartões microSD, monte a lista de jogos (tenho / quero) e veja se cabe tudo ou qual cartão comprar.
+**Será que seus jogos cabem?** Monte sua lista de jogos do Nintendo Switch ou Switch 2 e descubra se tudo cabe na memória interna ou qual cartão microSD comprar.
 
-- Para cada jogo você indica como tem: **digital**, **cartucho** (só updates/DLC ocupam espaço), **Game-Key Card** (baixa o jogo inteiro) ou **cartucho + download** (ex.: pacote de tradução).
-- Cada jogo precisa caber inteiro num único lugar (memória interna ou cartão). Os jogos que você já tem entram antes dos da lista de desejos.
-- A lista fica salva no navegador (localStorage). Nada é guardado no servidor.
+🔗 **https://nxspace.netlify.app**
 
-Projeto pessoal e não oficial, sem vínculo com a Nintendo.
+## Funcionalidades
+
+- Busca de jogos direto no catálogo da eShop brasileira, com lançamentos.
+- Tamanho de cada jogo obtido automaticamente, inclusive de pacotes.
+- Indica como você tem cada jogo: **digital**, **cartucho**, **Game-Key Card** ou **cartucho + download extra** (ex.: pacote de tradução). Só o que é instalado conta.
+- Separa o que você **tem** do que você **quer**, e os jogos que você já tem ocupam espaço primeiro.
+- Leva em conta que cada jogo precisa caber inteiro num único lugar (memória interna ou cartão).
+- Sugere o menor cartão microSD que resolve, com margem para atualizações.
+- Funciona no celular, com tema claro e escuro. A lista fica salva só no seu navegador.
+
+## Como funciona
+
+A busca e os tamanhos vêm das páginas públicas da eShop brasileira. Cada jogo é consultado só quando alguém o adiciona, e o resultado fica em cache por 7 dias, para manter o acesso à loja no mínimo. Nenhum dado pessoal é coletado ou enviado a servidores.
 
 ## Rodar localmente
 
+Requer Node 20+. Não há dependências para instalar: o CLI da Netlify roda via `npx`, com versão fixada.
+
 ```sh
-npm run dev      # netlify dev → http://localhost:8888 (site + função /api/size)
+npm run dev    # http://localhost:8888 (site + função /api/size)
 npm test
 ```
 
-Precisa de Node 20+. Não há dependências instaladas: o CLI da Netlify roda via `npx`, com versão fixada no `package.json`.
-
 ## Publicar
+
+O site é hospedado na Netlify. Os testes rodam antes de cada deploy e no GitHub Actions a cada push.
 
 ```sh
 npx netlify-cli@27.20.1 login   # uma vez
@@ -27,16 +39,22 @@ npm run deploy
 ## Estrutura
 
 ```
-public/                  site estático (index.html, app.js, calc.js, style.css)
-netlify/functions/size.mjs   GET /api/size?path=/pt-br/store/products/<slug>/
-lib/eshop.mjs            leitura do tamanho na página da eShop (sem dependências)
-tests/                   regra de cálculo e leitura da eShop (node:test)
+public/                      site estático (HTML, CSS e JS sem build)
+netlify/functions/size.mjs   endpoint /api/size
+lib/eshop.mjs                leitura do tamanho do jogo
+tests/                       testes (node:test)
 ```
 
-## Como os dados são obtidos
+## Aviso legal
 
-- **Busca:** o navegador consulta direto a busca pública da eShop brasileira (Algolia, a mesma usada pelo nintendo.com). Sempre atual, inclui lançamentos.
-- **Tamanho:** ao adicionar um jogo, a página chama `/api/size`. A função abre a página do produto na eShop e lê o "Tamanho do arquivo do jogo" (`softwareDetails.romSizes` no `__NEXT_DATA__`). A resposta fica 7 dias no CDN da Netlify, então cada jogo é consultado na Nintendo no máximo uma vez por semana, não importa quantas pessoas usem.
-- **Pacotes** (ex.: *Just Dance 2026 Edition*, que junta o jogo base e o conteúdo da edição) não têm tamanho próprio na eShop. A função soma o tamanho dos produtos incluídos. Edições Deluxe, passes e DLCs sem tamanho informado pedem o valor manualmente.
-- O navegador não lê a página da eShop diretamente porque ela não libera CORS. Por isso existe a função.
-- Se a eShop mudar o formato da página, é no `parseProduct` de `lib/eshop.mjs` que vai quebrar. Até corrigir, dá para informar o tamanho manualmente.
+NXSpace é um projeto independente e sem fins comerciais, sem vínculo, patrocínio ou aprovação da Nintendo. Nintendo, Nintendo Switch, Nintendo Switch 2 e nomes, imagens e marcas de jogos pertencem aos seus respectivos donos e aparecem só para identificar os produtos. Os tamanhos são informativos e podem mudar com atualizações.
+
+Se você representa algum detentor de direitos e quer que algo seja removido, abra uma [issue](https://github.com/fxcosta/nxspace/issues).
+
+## Licença
+
+O código está sob a licença [MIT](LICENSE). Ela não se aplica a marcas, nomes, imagens ou outros conteúdos de terceiros exibidos pelo site.
+
+## Autor
+
+Feito por [@fxcosta](https://github.com/fxcosta).

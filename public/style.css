@@ -98,7 +98,12 @@ h2 { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.01em; margin: 0; }
 @media (max-width: 520px) { .brand-tag { display: none; } }
 
 .site-footer { max-width: 1240px; margin: 0 auto; padding: 8px 16px 96px; color: var(--text-3); font-size: 0.82rem; }
-.site-footer p { margin: 4px 0; }
+.site-footer p { margin: 4px 0; max-width: 760px; }
+.credits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; font-size: 0.9rem; font-weight: 700; color: var(--text-2); }
+.credits a { color: var(--text); text-decoration: none; font-weight: 800; }
+.credits a:hover { color: var(--brand); }
+.gh-link { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.gh-link svg { width: 16px; height: 16px; fill: currentColor; }
 
 /* ---------- layout ---------- */
 .shell {

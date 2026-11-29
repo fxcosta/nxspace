@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "Planejador de armazenamento para Nintendo Switch e Switch 2",
+  "license": "MIT",
+  "author": "Felix Costa (https://github.com/fxcosta)",
+  "repository": "github:fxcosta/nxspace",
+  "homepage": "https://nxspace.netlify.app",
   "engines": {
     "node": ">=20"
   },
