@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NXSpace: monte sua lista de jogos do Switch e Switch 2 e descubra se cabe na memória interna ou qual cartão microSD comprar.">
+  <title>NXSpace · Será que seus jogos cabem?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e60012'/%3E%3Cpath d='M11 7h8l4 4v14H11z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="./" aria-label="NXSpace, início">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="currentColor"/>
+          <path d="M11 7.5h7.6l3.9 3.9V24.5H11z" fill="#fff"/>
+          <path d="M13.5 10v3M16 10v3M18.5 10v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-text">NX<span class="brand-accent">Space</span></span>
+      </a>
+      <span class="brand-tag">Será que seus jogos cabem?</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="col-main">
+      <section class="block" aria-labelledby="h-setup">
+        <div class="block-head">
+          <h2 id="h-setup">Seu console</h2>
+        </div>
+
+        <div class="model-picker" id="model-picker" role="radiogroup" aria-label="Modelo do console"></div>
+
+        <div class="cards-row">
+          <div class="cards-label">
+            <span class="eyebrow">Cartões microSD</span>
+            <span class="hint" id="card-hint"></span>
+          </div>
+          <ul class="chips" id="card-list"></ul>
+        </div>
+
+        <details class="advanced">
+          <summary>Ajustes avançados</summary>
+          <div class="advanced-grid">
+            <label class="field">
+              <span>Memória interna</span>
+              <span class="input-unit"><input id="internal-gb" type="number" min="1" step="1" inputmode="numeric"><em>GB</em></span>
+            </label>
+            <label class="field">
+              <span>Reservado (sistema e saves)</span>
+              <span class="input-unit"><input id="reserved-gb" type="number" min="0" step="1" inputmode="numeric"><em>GB</em></span>
+            </label>
+            <label class="field">
+              <span>Margem para atualizações</span>
+              <span class="input-unit"><input id="margin-pct" type="number" min="0" max="100" step="5" inputmode="numeric"><em>%</em></span>
+            </label>
+          </div>
+          <p class="hint" id="console-hint"></p>
+        </details>
+      </section>
+
+      <section class="block" aria-labelledby="h-games">
+        <div class="block-head">
+          <h2 id="h-games">Seus jogos</h2>
+          <div class="tabs" role="tablist" aria-label="Filtrar jogos" id="tabs"></div>
+        </div>
+
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="Buscar na eShop: Mario Kart, Zelda, Pokémon…" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="results" aria-label="Buscar jogo na eShop">
+          <ul id="results" class="results" role="listbox" hidden></ul>
+        </div>
+
+        <div class="manual">
+          <button type="button" class="link-btn" id="manual-toggle" aria-expanded="false" aria-controls="manual-form">Não encontrou? Adicionar manualmente</button>
+          <form id="manual-form" class="manual-form" hidden>
+            <input name="game-title" required placeholder="Nome do jogo" aria-label="Nome do jogo">
+            <span class="input-unit"><input name="game-gb" type="number" min="0" step="0.1" required placeholder="Tamanho" aria-label="Tamanho em GB"><em>GB</em></span>
+            <button class="btn btn-primary" type="submit">Adicionar</button>
+          </form>
+        </div>
+
+        <div id="game-grid" class="game-grid"></div>
+        <div id="empty" class="empty">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="24" rx="12"/><circle cx="16" cy="24" r="3"/><circle cx="32" cy="24" r="3"/></svg>
+          <p><strong>Nenhum jogo ainda</strong>Busque acima e adicione os jogos que você tem ou quer comprar.</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-side" id="summary" aria-labelledby="h-summary">
+      <div class="side-sticky">
+        <section class="block summary">
+          <h2 id="h-summary" class="visually-hidden">Resultado</h2>
+          <div id="verdict" class="verdict"></div>
+          <div id="recommend"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="sw sw-owned"></i>Tenho</span>
+            <span><i class="sw sw-wish"></i>Quero</span>
+            <span><i class="sw sw-reserved"></i>Sistema</span>
+            <span><i class="sw sw-free"></i>Livre</span>
+          </div>
+          <div id="meters" class="meters"></div>
+          <label class="switch">
+            <input type="checkbox" id="include-wish">
+            <span class="switch-track" aria-hidden="true"></span>
+            Contar a lista de desejos
+          </label>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <a href="#summary" class="mobile-bar" id="mobile-bar"></a>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <footer class="site-footer">
+    <p>Busca e tamanhos vêm da eShop brasileira, consultados quando você adiciona o jogo. Atualizações e DLCs aumentam o espaço com o tempo.</p>
+    <p>Projeto pessoal e não oficial, sem vínculo com a Nintendo.</p>
+  </footer>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
