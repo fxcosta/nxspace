@@ -95,7 +95,14 @@ h2 { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.01em; margin: 0; }
 .brand-text { font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; }
 .brand-accent { color: var(--brand); }
 .brand-tag { font-size: 0.85rem; color: var(--text-2); font-weight: 600; }
-@media (max-width: 520px) { .brand-tag { display: none; } }
+.header-end { display: flex; align-items: center; gap: 14px; }
+@media (max-width: 640px) { .brand-tag { display: none; } }
+.lang { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+.lang button {
+  border: 0; background: transparent; border-radius: 999px; padding: 5px 11px; cursor: pointer;
+  font-weight: 800; font-size: 0.8rem; letter-spacing: 0.04em; color: var(--text-2);
+}
+.lang button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 
 .site-footer { max-width: 1240px; margin: 0 auto; padding: 8px 16px 96px; color: var(--text-3); font-size: 0.82rem; }
 .site-footer p { margin: 4px 0; max-width: 760px; }

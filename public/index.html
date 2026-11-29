@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="NXSpace: monte sua lista de jogos do Switch e Switch 2 e descubra se cabe na memória interna ou qual cartão microSD comprar.">
+  <meta name="description" data-i18n-attr="content:meta.description" content="Monte sua lista de jogos do Switch e Switch 2 e descubra se cabe na memória interna ou qual cartão microSD comprar.">
   <title>NXSpace · Planejando o espaço no seu Switch</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <body>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="brand" href="./" aria-label="NXSpace, início">
+      <a class="brand" href="./" data-i18n-attr="aria-label:brand.home" aria-label="NXSpace, início">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <rect width="32" height="32" rx="9" fill="currentColor"/>
           <path d="M11 7.5h7.6l3.9 3.9V24.5H11z" fill="#fff"/>
@@ -22,7 +22,13 @@
         </svg>
         <span class="brand-text">NX<span class="brand-accent">Space</span></span>
       </a>
-      <span class="brand-tag">Planejando o espaço no seu Switch</span>
+      <div class="header-end">
+        <span class="brand-tag" data-i18n="brand.tag">Planejando o espaço no seu Switch</span>
+        <div class="lang" role="group" id="lang-switch" data-i18n-attr="aria-label:lang.label" aria-label="Idioma">
+          <button type="button" data-lang="pt" lang="pt-BR" title="Português">PT</button>
+          <button type="button" data-lang="en" lang="en" title="English">EN</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -30,32 +36,32 @@
     <div class="col-main">
       <section class="block" aria-labelledby="h-setup">
         <div class="block-head">
-          <h2 id="h-setup">Seu console</h2>
+          <h2 id="h-setup" data-i18n="setup.title">Seu console</h2>
         </div>
 
-        <div class="model-picker" id="model-picker" role="radiogroup" aria-label="Modelo do console"></div>
+        <div class="model-picker" id="model-picker" role="radiogroup" data-i18n-attr="aria-label:setup.models" aria-label="Modelo do console"></div>
 
         <div class="cards-row">
           <div class="cards-label">
-            <span class="eyebrow">Cartões microSD</span>
+            <span class="eyebrow" data-i18n="cards.title">Cartões microSD</span>
             <span class="hint" id="card-hint"></span>
           </div>
           <ul class="chips" id="card-list"></ul>
         </div>
 
         <details class="advanced">
-          <summary>Ajustes avançados</summary>
+          <summary data-i18n="adv.title">Ajustes avançados</summary>
           <div class="advanced-grid">
             <label class="field">
-              <span>Memória interna</span>
+              <span data-i18n="adv.internal">Memória interna</span>
               <span class="input-unit"><input id="internal-gb" type="number" min="1" step="1" inputmode="numeric"><em>GB</em></span>
             </label>
             <label class="field">
-              <span>Reservado (sistema e saves)</span>
+              <span data-i18n="adv.reserved">Reservado (sistema e saves)</span>
               <span class="input-unit"><input id="reserved-gb" type="number" min="0" step="1" inputmode="numeric"><em>GB</em></span>
             </label>
             <label class="field">
-              <span>Margem para atualizações</span>
+              <span data-i18n="adv.margin">Margem para atualizações</span>
               <span class="input-unit"><input id="margin-pct" type="number" min="0" max="100" step="5" inputmode="numeric"><em>%</em></span>
             </label>
           </div>
@@ -65,30 +71,31 @@
 
       <section class="block" aria-labelledby="h-games">
         <div class="block-head">
-          <h2 id="h-games">Seus jogos</h2>
-          <div class="tabs" role="tablist" aria-label="Filtrar jogos" id="tabs"></div>
+          <h2 id="h-games" data-i18n="games.title">Seus jogos</h2>
+          <div class="tabs" role="tablist" id="tabs" data-i18n-attr="aria-label:games.filter" aria-label="Filtrar jogos"></div>
         </div>
 
         <div class="search">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="search" type="search" placeholder="Buscar na eShop: Mario Kart, Zelda, Pokémon…" autocomplete="off"
-                 role="combobox" aria-expanded="false" aria-controls="results" aria-label="Buscar jogo na eShop">
+          <input id="search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results"
+                 data-i18n-attr="placeholder:search.placeholder;aria-label:search.label"
+                 placeholder="Buscar na eShop: Mario Kart, Zelda, Pokémon…" aria-label="Buscar jogo na eShop">
           <ul id="results" class="results" role="listbox" hidden></ul>
         </div>
 
         <div class="manual">
-          <button type="button" class="link-btn" id="manual-toggle" aria-expanded="false" aria-controls="manual-form">Não encontrou? Adicionar manualmente</button>
+          <button type="button" class="link-btn" id="manual-toggle" aria-expanded="false" aria-controls="manual-form" data-i18n="manual.toggle">Não encontrou? Adicionar manualmente</button>
           <form id="manual-form" class="manual-form" hidden>
-            <input name="game-title" required placeholder="Nome do jogo" aria-label="Nome do jogo">
-            <span class="input-unit"><input name="game-gb" type="number" min="0" step="0.1" required placeholder="Tamanho" aria-label="Tamanho em GB"><em>GB</em></span>
-            <button class="btn btn-primary" type="submit">Adicionar</button>
+            <input name="game-title" required data-i18n-attr="placeholder:manual.name;aria-label:manual.name" placeholder="Nome do jogo" aria-label="Nome do jogo">
+            <span class="input-unit"><input name="game-gb" type="number" min="0" step="0.1" required data-i18n-attr="placeholder:manual.size;aria-label:manual.sizeLabel" placeholder="Tamanho" aria-label="Tamanho em GB"><em>GB</em></span>
+            <button class="btn btn-primary" type="submit" data-i18n="manual.add">Adicionar</button>
           </form>
         </div>
 
         <div id="game-grid" class="game-grid"></div>
         <div id="empty" class="empty">
           <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="24" rx="12"/><circle cx="16" cy="24" r="3"/><circle cx="32" cy="24" r="3"/></svg>
-          <p><strong>Nenhum jogo ainda</strong>Busque acima e adicione os jogos que você tem ou quer comprar.</p>
+          <p></p>
         </div>
       </section>
     </div>
@@ -96,20 +103,20 @@
     <aside class="col-side" id="summary" aria-labelledby="h-summary">
       <div class="side-sticky">
         <section class="block summary">
-          <h2 id="h-summary" class="visually-hidden">Resultado</h2>
+          <h2 id="h-summary" class="visually-hidden" data-i18n="summary.title">Resultado</h2>
           <div id="verdict" class="verdict"></div>
           <div id="recommend"></div>
           <div class="legend" aria-hidden="true">
-            <span><i class="sw sw-owned"></i>Tenho</span>
-            <span><i class="sw sw-wish"></i>Quero</span>
-            <span><i class="sw sw-reserved"></i>Sistema</span>
-            <span><i class="sw sw-free"></i>Livre</span>
+            <span><i class="sw sw-owned"></i><span data-i18n="legend.owned">Tenho</span></span>
+            <span><i class="sw sw-wish"></i><span data-i18n="legend.wish">Quero</span></span>
+            <span><i class="sw sw-reserved"></i><span data-i18n="legend.reserved">Sistema</span></span>
+            <span><i class="sw sw-free"></i><span data-i18n="legend.free">Livre</span></span>
           </div>
           <div id="meters" class="meters"></div>
           <label class="switch">
             <input type="checkbox" id="include-wish">
             <span class="switch-track" aria-hidden="true"></span>
-            Contar a lista de desejos
+            <span data-i18n="wish.include">Contar a lista de desejos</span>
           </label>
         </section>
       </div>
@@ -121,16 +128,17 @@
 
   <footer class="site-footer">
     <div class="credits">
-      <span>Feito por <a href="https://github.com/fxcosta" target="_blank" rel="noopener">@fxcosta</a></span>
+      <span><span data-i18n="footer.madeBy">Feito por</span> <a href="https://github.com/fxcosta" target="_blank" rel="noopener">@fxcosta</a></span>
       <a class="gh-link" href="https://github.com/fxcosta/nxspace" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        Código no GitHub
+        <span data-i18n="footer.source">Código no GitHub</span>
       </a>
     </div>
-    <p>Tamanhos consultados na eShop brasileira; podem variar com atualizações e DLCs.</p>
-    <p>NXSpace é um projeto independente, sem vínculo, patrocínio ou aprovação da Nintendo. Nintendo Switch e Nintendo Switch 2 são marcas registradas da Nintendo. Nomes e imagens de jogos pertencem aos seus respectivos donos.</p>
+    <p data-i18n="footer.sizes">Tamanhos consultados na eShop brasileira; podem variar com atualizações e DLCs.</p>
+    <p data-i18n="footer.legal">NXSpace é um projeto independente, sem vínculo, patrocínio ou aprovação da Nintendo. Nintendo Switch e Nintendo Switch 2 são marcas registradas da Nintendo. Nomes e imagens de jogos pertencem aos seus respectivos donos.</p>
   </footer>
 
+  <script src="i18n.js"></script>
   <script src="calc.js"></script>
   <script src="app.js"></script>
 </body>

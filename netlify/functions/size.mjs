@@ -9,13 +9,13 @@ function json(status, payload, headers = {}) {
   });
 }
 
-// Erros não entram no cache do CDN; só respostas de sucesso.
+// Erros não entram no cache do CDN; só respostas de sucesso. O código de erro é traduzido na página.
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export default async (req) => {
   const path = new URL(req.url).searchParams.get('path') || '';
   if (!PRODUCT_PATH_RE.test(path)) {
-    return json(400, { error: 'caminho de produto inválido' }, NO_STORE);
+    return json(400, { error: 'invalid_path' }, NO_STORE);
   }
   try {
     const result = await lookupSize(path.endsWith('/') ? path : `${path}/`);
@@ -27,10 +27,10 @@ export default async (req) => {
     });
   } catch (err) {
     if (err instanceof NotFoundError) {
-      return json(404, { error: 'produto não encontrado na eShop' }, NO_STORE);
+      return json(404, { error: 'not_found' }, NO_STORE);
     }
     console.error('falha ao obter tamanho', path, err);
-    return json(502, { error: 'não foi possível ler a página da eShop' }, NO_STORE);
+    return json(502, { error: 'upstream' }, NO_STORE);
   }
 };
 

@@ -1,29 +1,15 @@
 'use strict';
 
-const { GIB, OWNERSHIP, formatCard } = window.Calc;
+const { GIB, OWNERSHIP } = window.Calc;
+const STRINGS = window.I18N_STRINGS;
 const STORAGE_KEY = 'switch-storage-planner:v1'; // chave antiga mantida para não perder listas salvas
+const LANG_KEY = 'nxspace:lang';
 
 const CONSOLES = {
-  switch2: {
-    label: 'Switch 2', platform: 'switch2', internalGB: 256, reservedGB: 10,
-    hint: 'O Switch 2 aceita só cartões microSD Express (até 2 TB). O valor reservado é uma estimativa: quando o console chegar, confira o espaço livre real em Configurações > Gerenciamento de dados e ajuste aqui.',
-    cardHint: 'Só microSD Express',
-  },
-  oled: {
-    label: 'Switch OLED', platform: 'switch1', internalGB: 64, reservedGB: 6,
-    hint: 'Aceita cartões microSD, microSDHC e microSDXC. O valor reservado é uma estimativa.',
-    cardHint: 'microSD / SDHC / SDXC',
-  },
-  switch1: {
-    label: 'Switch', platform: 'switch1', internalGB: 32, reservedGB: 6,
-    hint: 'Aceita cartões microSD, microSDHC e microSDXC. O valor reservado é uma estimativa.',
-    cardHint: 'microSD / SDHC / SDXC',
-  },
-  lite: {
-    label: 'Switch Lite', platform: 'switch1', internalGB: 32, reservedGB: 6,
-    hint: 'Aceita cartões microSD, microSDHC e microSDXC. O valor reservado é uma estimativa.',
-    cardHint: 'microSD / SDHC / SDXC',
-  },
+  switch2: { label: 'Switch 2', platform: 'switch2', internalGB: 256, reservedGB: 10 },
+  oled: { label: 'Switch OLED', platform: 'switch1', internalGB: 64, reservedGB: 6 },
+  switch1: { label: 'Switch', platform: 'switch1', internalGB: 32, reservedGB: 6 },
+  lite: { label: 'Switch Lite', platform: 'switch1', internalGB: 32, reservedGB: 6 },
 };
 
 const CARD_SIZES_GB = [64, 128, 256, 512, 1000, 1500, 2000];
@@ -50,6 +36,64 @@ const ICONS = {
 };
 
 const state = loadState();
+let lang = detectLang();
+
+// ---------- idioma ----------
+
+/**
+ * Idioma inicial: escolha salva ou, sem ela, o primeiro idioma suportado entre as preferências
+ * do navegador (navigator.languages). Não usa geolocalização.
+ */
+function detectLang() {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved && STRINGS[saved]) return saved;
+  } catch (err) {
+    console.warn('Não foi possível ler o idioma salvo', err);
+  }
+  const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for (const pref of prefs) {
+    const code = pref.toLowerCase().split('-')[0];
+    if (STRINGS[code]) return code;
+  }
+  return 'en';
+}
+
+function t(key, ...args) {
+  const value = STRINGS[lang][key] ?? STRINGS.en[key] ?? key;
+  return typeof value === 'function' ? value(...args) : value;
+}
+
+function locale() {
+  return lang === 'pt' ? 'pt-BR' : 'en-US';
+}
+
+function setLang(next) {
+  if (!STRINGS[next] || next === lang) return;
+  lang = next;
+  try {
+    localStorage.setItem(LANG_KEY, next);
+  } catch (err) {
+    console.warn('Não foi possível salvar o idioma', err);
+  }
+  renderAll();
+}
+
+/** Textos fixos do HTML: data-i18n (conteúdo) e data-i18n-attr="atributo:chave;..." */
+function applyStaticText() {
+  document.documentElement.lang = locale();
+  document.title = t('meta.title');
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-attr]')) {
+    for (const pair of node.dataset.i18nAttr.split(';')) {
+      const [attr, key] = pair.split(':');
+      node.setAttribute(attr, t(key));
+    }
+  }
+  for (const button of document.querySelectorAll('#lang-switch [data-lang]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
+  }
+}
 
 // ---------- utilidades ----------
 
@@ -60,7 +104,11 @@ function newId() {
 function formatGB(bytes) {
   const gb = bytes / GIB;
   const digits = gb >= 100 || gb === 0 ? 0 : 1;
-  return `${gb.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })} GB`;
+  return `${gb.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })} GB`;
+}
+
+function formatCard(gb) {
+  return Calc.formatCard(gb, locale());
 }
 
 function el(tag, props = {}, children = []) {
@@ -155,7 +203,7 @@ function isCounted(game) {
 
 function computePlan() {
   const devices = Calc.buildDevices(state).map((d, i) => ({
-    ...d, label: i === 0 ? 'Memória interna' : `microSD ${state.cards.length > 1 ? i + ' ' : ''}· ${formatCard(state.cards[i - 1].gb)}`,
+    ...d, label: i === 0 ? t('device.internal') : `microSD ${state.cards.length > 1 ? `${i} ` : ''}· ${formatCard(state.cards[i - 1].gb)}`,
   }));
   const items = state.games.filter(isCounted).map((g) => ({ game: g, bytes: requiredBytes(g), priority: g.status === 'owned' ? 1 : 0 }));
   const { free, placement, overflow } = Calc.allocate(items, devices);
@@ -172,14 +220,14 @@ function renderConsole() {
     onclick: () => selectConsole(key),
   }, [
     el('span', { class: 'model-name', text: c.label }),
-    el('span', { class: 'model-cap', text: `${c.internalGB} GB internos` }),
+    el('span', { class: 'model-cap', text: t('setup.internal', c.internalGB) }),
     el('span', { class: 'model-check' }, icon('check')),
   ])));
   $('internal-gb').value = state.internalGB;
   $('reserved-gb').value = state.reservedGB;
   $('margin-pct').value = state.marginPct;
   $('include-wish').checked = state.includeWish;
-  $('console-hint').textContent = CONSOLES[state.console].hint;
+  $('console-hint').textContent = t(`hint.${platform()}`);
   renderCards();
 }
 
@@ -191,23 +239,22 @@ function selectConsole(key) {
 }
 
 function renderCards() {
-  $('card-hint').textContent = state.cards.length > 1
-    ? `${CONSOLES[state.console].cardHint} · o console tem um só slot, então você alterna entre os cartões`
-    : CONSOLES[state.console].cardHint;
+  const cardType = t(platform() === 'switch2' ? 'cards.express' : 'cards.regular');
+  $('card-hint').textContent = state.cards.length > 1 ? `${cardType} · ${t('cards.singleSlot')}` : cardType;
   $('card-list').replaceChildren(
     ...state.cards.map((card, i) => el('li', { class: 'chip' }, [
       `microSD${state.cards.length > 1 ? ` ${i + 1}` : ''}`,
       el('select', {
-        'aria-label': `Capacidade do cartão ${i + 1}`,
+        'aria-label': t('cards.capacity', i + 1),
         onchange: (e) => { card.gb = Number(e.target.value); commit({ cards: true }); },
       }, CARD_SIZES_GB.map((gb) => el('option', { value: gb, text: formatCard(gb), selected: gb === card.gb }))),
       el('button', {
-        class: 'icon-btn', type: 'button', title: 'Remover cartão', 'aria-label': `Remover cartão ${i + 1}`,
+        class: 'icon-btn', type: 'button', title: t('cards.remove'), 'aria-label': t('cards.removeN', i + 1),
         onclick: () => { state.cards = state.cards.filter((c) => c !== card); commit({ cards: true }); },
       }, icon('x')),
     ])),
     el('li', {}, el('button', {
-      type: 'button', class: 'chip-add', text: state.cards.length ? '+ Outro cartão' : '+ Adicionar microSD',
+      type: 'button', class: 'chip-add', text: t(state.cards.length ? 'cards.addMore' : 'cards.addFirst'),
       onclick: () => { state.cards.push({ id: newId(), gb: 256 }); commit({ cards: true }); },
     })),
   );
@@ -223,10 +270,10 @@ function renderTabs() {
     owned: state.games.filter((g) => g.status === 'owned').length,
     wish: state.games.filter((g) => g.status === 'wish').length,
   };
-  $('tabs').replaceChildren(...[['all', 'Todos'], ['owned', 'Tenho'], ['wish', 'Quero']].map(([key, label]) => el('button', {
+  $('tabs').replaceChildren(...['all', 'owned', 'wish'].map((key) => el('button', {
     type: 'button', class: 'tab', role: 'tab', 'aria-selected': String(state.filter === key),
     onclick: () => { state.filter = key; commit({ games: true }); },
-  }, [label, el('span', { class: 'count', text: counts[key] })])));
+  }, [t(`tab.${key}`), el('span', { class: 'count', text: counts[key] })])));
 }
 
 function renderGames() {
@@ -237,8 +284,8 @@ function renderGames() {
   const empty = $('empty');
   empty.hidden = visible.length > 0;
   empty.querySelector('p').replaceChildren(
-    el('strong', { text: state.games.length ? 'Nada nesta aba' : 'Nenhum jogo ainda' }),
-    state.games.length ? 'Troque de aba ou adicione mais jogos.' : 'Busque acima e adicione os jogos que você tem ou quer comprar.',
+    el('strong', { text: t(state.games.length ? 'empty.tabTitle' : 'empty.noneTitle') }),
+    t(state.games.length ? 'empty.tabText' : 'empty.noneText'),
   );
 }
 
@@ -247,28 +294,29 @@ function renderTile(game) {
   const media = el('div', { class: 'tile-media' }, [
     image ? el('img', { src: image, alt: '', loading: 'lazy' }) : el('div', { class: 'tile-ph', text: game.title.slice(0, 1).toUpperCase() }),
     el('div', { class: 'tile-badges' }, [
-      game.platform ? el('span', { class: `pill ${game.platform === 'switch2' ? 'pill-s2' : ''}`, text: game.platform === 'switch2' ? 'Switch 2' : 'Switch' }) : el('span', { class: 'pill', text: 'Manual' }),
-      game.kind === 'upgrade' ? el('span', { class: 'pill', text: 'Pacote de melhoria' }) : null,
+      game.platform ? el('span', { class: `pill ${game.platform === 'switch2' ? 'pill-s2' : ''}`, text: game.platform === 'switch2' ? 'Switch 2' : 'Switch' }) : el('span', { class: 'pill', text: t('tile.manual') }),
+      game.kind === 'upgrade' ? el('span', { class: 'pill', text: t('tile.upgrade') }) : null,
     ]),
     el('button', {
-      class: 'icon-btn tile-remove', type: 'button', title: 'Remover', 'aria-label': `Remover ${game.title}`,
+      class: 'icon-btn tile-remove', type: 'button', title: t('tile.remove'), 'aria-label': t('tile.removeGame', game.title),
       onclick: () => { state.games = state.games.filter((g) => g !== game); commit({ games: true }); },
     }, icon('x')),
   ]);
 
-  const toggle = el('div', { class: 'toggle', role: 'group', 'aria-label': 'Situação' },
-    [['owned', 'Tenho', 'check'], ['wish', 'Quero', 'heart']].map(([value, label, ic]) => el('button', {
+  const toggle = el('div', { class: 'toggle', role: 'group', 'aria-label': t('tile.status') },
+    [['owned', 'check'], ['wish', 'heart']].map(([value, ic]) => el('button', {
       type: 'button', 'aria-pressed': String(game.status === value), dataset: { v: value },
       onclick: () => { game.status = value; commit({ games: true }); },
-    }, [icon(ic), label])));
+    }, [icon(ic), t(`tab.${value}`)])));
 
-  const extraLabel = el('span', { text: OWNERSHIP[game.ownership].extraLabel.replace(' (GB)', '') });
+  const extraText = () => t(`extra.${OWNERSHIP[game.ownership].extra}`);
+  const extraLabel = el('span', { text: extraText() });
   const fields = el('div', { class: 'tile-fields' }, [
     el('label', { class: 'mini' }, [
-      'Formato',
+      t('tile.format'),
       el('select', {
-        onchange: (e) => { game.ownership = e.target.value; extraLabel.textContent = OWNERSHIP[game.ownership].extraLabel.replace(' (GB)', ''); commit(); },
-      }, Object.entries(OWNERSHIP).map(([key, o]) => el('option', { value: key, text: o.label, selected: key === game.ownership }))),
+        onchange: (e) => { game.ownership = e.target.value; extraLabel.textContent = extraText(); commit(); },
+      }, Object.keys(OWNERSHIP).map((key) => el('option', { value: key, text: t(`own.${key}`), selected: key === game.ownership }))),
     ]),
     el('label', { class: 'mini' }, [
       extraLabel,
@@ -284,7 +332,7 @@ function renderTile(game) {
 
   // quando a eShop não informa o tamanho, a pessoa digita
   const manualSize = el('label', { class: 'mini', hidden: true }, [
-    'Tamanho do jogo (veja na eShop)',
+    t('tile.manualSize'),
     el('span', { class: 'input-unit' }, [
       el('input', {
         type: 'number', min: '0', step: '0.1', inputmode: 'decimal', placeholder: '0',
@@ -303,7 +351,7 @@ function renderTile(game) {
     media,
     el('div', { class: 'tile-body' }, [
       el('h3', { class: 'tile-title' }, game.url
-        ? el('a', { href: game.url, target: '_blank', rel: 'noopener', text: game.title, title: 'Abrir na eShop' })
+        ? el('a', { href: game.url, target: '_blank', rel: 'noopener', text: game.title, title: t('tile.open') })
         : game.title),
       meta, toggle, fields, manualSize,
     ]),
@@ -332,27 +380,29 @@ function renderComputed() {
 
     refs.meta.className = 'meta';
     if (game.sizeStatus === 'loading') {
-      refs.meta.replaceChildren(el('span', { class: 'loading-dots', text: 'Buscando tamanho na eShop' }));
+      refs.meta.replaceChildren(el('span', { class: 'loading-dots', text: t('meta.loading') }));
     } else if (game.sizeStatus === 'error' && game.manualBytes == null) {
       refs.meta.classList.add('is-error');
-      refs.meta.textContent = `${game.sizeError} Informe o tamanho abaixo.`;
+      // listas salvas por versões antigas guardavam a mensagem pronta em vez do código
+      const code = STRINGS.en[`err.${game.sizeError}`] ? game.sizeError : 'unknown';
+      refs.meta.textContent = t('meta.error', t(`err.${code}`));
     } else if (hasNoStoreSize(game)) {
       refs.meta.classList.add('is-error');
-      refs.meta.textContent = 'A eShop não informa o tamanho deste item. Informe abaixo.';
+      refs.meta.textContent = t('meta.noStoreSize');
     } else if (base == null) {
       refs.meta.classList.add('is-error');
-      refs.meta.textContent = 'Sem versão para este console.';
+      refs.meta.textContent = t('meta.noVersion');
     } else {
-      refs.meta.textContent = `Jogo: ${formatGB(base)}`;
+      refs.meta.textContent = t('meta.game', formatGB(base));
     }
 
     refs.use.textContent = formatGB(bytes);
     if (!counted) {
       refs.where.className = 'where is-off';
-      refs.where.replaceChildren(el('span', { text: 'Fora da conta' }));
+      refs.where.replaceChildren(el('span', { text: t('where.off') }));
     } else if (bytes === 0) {
       refs.where.className = 'where is-off';
-      refs.where.replaceChildren(el('span', { text: game.sizeStatus === 'loading' ? 'Calculando' : 'Não ocupa espaço' }));
+      refs.where.replaceChildren(el('span', { text: t(game.sizeStatus === 'loading' ? 'where.calculating' : 'where.noSpace') }));
     } else if (deviceOf.has(game.id)) {
       refs.where.className = 'where';
       refs.where.replaceChildren(
@@ -361,7 +411,7 @@ function renderComputed() {
       );
     } else {
       refs.where.className = 'where is-over';
-      refs.where.replaceChildren(icon('alert'), el('span', { text: 'Não cabe' }));
+      refs.where.replaceChildren(icon('alert'), el('span', { text: t('where.over') }));
     }
   }
 
@@ -380,26 +430,26 @@ function renderVerdict({ items, free, overflow }) {
   if (!items.length) {
     verdict.className = 'verdict idle';
     verdict.replaceChildren(
-      el('span', { class: 'verdict-badge' }, [icon('info'), 'Comece pela busca']),
-      el('div', { class: 'hero-num' }, [formatGB(totalFree), el('small', { text: 'livres' })]),
-      el('div', { class: 'verdict-sub', text: 'Adicione jogos para ver se tudo cabe.' }),
+      el('span', { class: 'verdict-badge' }, [icon('info'), t('verdict.idle')]),
+      el('div', { class: 'hero-num' }, [formatGB(totalFree), el('small', { text: t('verdict.free') })]),
+      el('div', { class: 'verdict-sub', text: t('verdict.idleText') }),
     );
   } else if (!overflow.length) {
     const capacity = totalFree + totalUsed;
     const tight = totalFree < capacity * TIGHT_FREE_RATIO;
     verdict.className = `verdict ${tight ? 'tight' : 'ok'}`;
     verdict.replaceChildren(
-      el('span', { class: 'verdict-badge' }, tight ? [icon('alert'), 'Cabe, mas no limite'] : [icon('check'), 'Cabe tudo']),
-      el('div', { class: 'hero-num' }, [formatGB(totalFree), el('small', { text: 'sobrando' })]),
-      el('div', { class: 'verdict-sub', text: `${items.length} ${items.length === 1 ? 'jogo ocupa' : 'jogos ocupam'} ${formatGB(totalUsed)}${margin ? `, com ${margin}% de folga para atualizações` : ''}.` }),
+      el('span', { class: 'verdict-badge' }, tight ? [icon('alert'), t('verdict.tight')] : [icon('check'), t('verdict.ok')]),
+      el('div', { class: 'hero-num' }, [formatGB(totalFree), el('small', { text: t('verdict.spare') })]),
+      el('div', { class: 'verdict-sub', text: t('verdict.okText', items.length, formatGB(totalUsed), margin) }),
     );
   } else {
     const missing = overflow.reduce((a, i) => a + i.bytes, 0);
     verdict.className = 'verdict bad';
     verdict.replaceChildren(
-      el('span', { class: 'verdict-badge' }, [icon('alert'), 'Não cabe tudo']),
-      el('div', { class: 'hero-num' }, [formatGB(missing), el('small', { text: 'sem lugar' })]),
-      el('div', { class: 'verdict-sub', text: `${overflow.length} ${overflow.length === 1 ? 'jogo ficou' : 'jogos ficaram'} de fora. Cada jogo precisa caber inteiro num só lugar.` }),
+      el('span', { class: 'verdict-badge' }, [icon('alert'), t('verdict.bad')]),
+      el('div', { class: 'hero-num' }, [formatGB(missing), el('small', { text: t('verdict.noRoom') })]),
+      el('div', { class: 'verdict-sub', text: t('verdict.badText', overflow.length) }),
     );
   }
 }
@@ -410,11 +460,11 @@ function renderRecommendation({ items, overflow }) {
   const rec = Calc.recommendCard(items, state);
   const type = platform() === 'switch2' ? 'microSD Express' : 'microSD';
   const list = el('ul', {}, overflow.slice(0, 4).map((i) => el('li', { text: `${i.game.title} · ${formatGB(i.bytes)}` })));
-  if (overflow.length > 4) list.append(el('li', { text: `e mais ${overflow.length - 4}` }));
+  if (overflow.length > 4) list.append(el('li', { text: t('rec.more', overflow.length - 4) }));
 
   if (!rec) {
     box.replaceChildren(el('div', { class: 'rec' }, [
-      el('div', { class: 'rec-title', text: 'Nem um cartão de 2 TB resolve: reveja a lista ou planeje alternar jogos instalados.' }),
+      el('div', { class: 'rec-title', text: t('rec.none') }),
       list,
     ]));
     return;
@@ -422,12 +472,12 @@ function renderRecommendation({ items, overflow }) {
   const replacing = state.cards.length > 0;
   box.replaceChildren(el('div', { class: 'rec' }, [
     el('div', { class: 'rec-title' }, [
-      replacing ? 'Troque por um ' : 'Resolve com um ',
-      el('strong', { text: `${type} de ${formatCard(rec)}` }),
+      t(replacing ? 'rec.replace' : 'rec.solve'),
+      el('strong', { text: t('rec.card', type, formatCard(rec)) }),
     ]),
     list,
     el('button', {
-      type: 'button', class: 'btn btn-primary', text: replacing ? 'Simular a troca' : 'Simular com esse cartão',
+      type: 'button', class: 'btn btn-primary', text: t(replacing ? 'rec.btnReplace' : 'rec.btnAdd'),
       // o console tem um só slot: a sugestão é sempre um cartão único
       onclick: () => { state.cards = [{ id: newId(), gb: rec }]; commit({ cards: true }); },
     }),
@@ -445,10 +495,10 @@ function renderMeters(devices, placement, free) {
     return el('div', { class: 'meter' }, [
       el('div', { class: 'meter-head' }, [
         el('span', { class: 'meter-name', text: d.label }),
-        el('span', { class: 'meter-free' }, [el('b', { text: formatGB(free.get(d.id)) }), ` livres de ${formatGB(d.capacity)}`]),
+        el('span', { class: 'meter-free' }, [el('b', { text: formatGB(free.get(d.id)) }), t('meter.freeOf', formatGB(d.capacity))]),
       ]),
-      el('div', { class: 'bar', role: 'img', 'aria-label': `${d.label}: tenho ${formatGB(owned)}, quero ${formatGB(wish)}, ${formatGB(free.get(d.id))} livres` }, [
-        d.reserved ? el('span', { class: 'seg-reserved', style: `width:${pct(d.reserved)}`, dataset: { tip: `Sistema e saves|${formatGB(d.reserved)}` } }) : null,
+      el('div', { class: 'bar', role: 'img', 'aria-label': t('meter.aria', d.label, formatGB(owned), formatGB(wish), formatGB(free.get(d.id))) }, [
+        d.reserved ? el('span', { class: 'seg-reserved', style: `width:${pct(d.reserved)}`, dataset: { tip: `${t('meter.reserved')}|${formatGB(d.reserved)}` } }) : null,
         ...ordered.map((item) => el('span', {
           class: item.game.status === 'owned' ? 'seg-owned' : 'seg-wish',
           style: `width:${pct(item.bytes)}`,
@@ -456,8 +506,8 @@ function renderMeters(devices, placement, free) {
         })),
       ]),
       el('div', { class: 'meter-cap' }, [
-        el('span', {}, [el('i', { class: 'sw sw-owned' }), `Tenho ${formatGB(owned)}`]),
-        el('span', {}, [el('i', { class: 'sw sw-wish' }), `Quero ${formatGB(wish)}`]),
+        el('span', {}, [el('i', { class: 'sw sw-owned' }), t('meter.owned', formatGB(owned))]),
+        el('span', {}, [el('i', { class: 'sw sw-wish' }), t('meter.wish', formatGB(wish))]),
       ]),
     ]);
   }));
@@ -468,13 +518,21 @@ function renderMobileBar({ items, free, overflow }) {
   const totalFree = [...free.values()].reduce((a, b) => a + b, 0);
   const ok = !overflow.length;
   const text = !items.length
-    ? `${formatGB(totalFree)} livres`
-    : ok ? `Cabe tudo · sobram ${formatGB(totalFree)}` : `Não cabe · ${overflow.length} ${overflow.length === 1 ? 'jogo' : 'jogos'} de fora`;
+    ? t('mobile.free', formatGB(totalFree))
+    : ok ? t('mobile.ok', formatGB(totalFree)) : t('mobile.bad', overflow.length);
   bar.replaceChildren(
     el('i', { class: 'mb-dot', style: `background:${!items.length ? 'var(--text-3)' : ok ? 'var(--good)' : 'var(--critical)'}` }),
     el('span', { class: 'mb-text', text }),
-    el('span', { class: 'mb-cta', text: 'Ver resumo ↑' }),
+    el('span', { class: 'mb-cta', text: t('mobile.cta') }),
   );
+}
+
+function renderAll() {
+  applyStaticText();
+  renderConsole();
+  renderGames();
+  renderComputed();
+  renderResults();
 }
 
 function commit({ cards = false, games = false } = {}) {
@@ -556,7 +614,7 @@ function scheduleSearch() {
   if (!query) { results = []; renderResults(); return; }
   searchTimer = setTimeout(async () => {
     const seq = ++searchSeq;
-    renderResults('Buscando na eShop…');
+    renderResults(t('search.loading'));
     try {
       const found = await searchStore(query);
       if (seq !== searchSeq) return; // resposta de uma busca antiga
@@ -565,7 +623,7 @@ function scheduleSearch() {
       renderResults();
     } catch (err) {
       console.error('Falha na busca da eShop', err);
-      if (seq === searchSeq) renderResults('Não foi possível buscar na eShop. Verifique a conexão ou adicione manualmente.');
+      if (seq === searchSeq) renderResults(t('search.error'));
     }
   }, SEARCH_DEBOUNCE_MS);
 }
@@ -578,7 +636,7 @@ function renderResults(message) {
   input.setAttribute('aria-expanded', String(open));
   if (!open) return;
   if (message || !results.length) {
-    box.replaceChildren(el('li', { class: 'r-none', text: message || 'Nada encontrado. Tente outro nome ou adicione manualmente.' }));
+    box.replaceChildren(el('li', { class: 'r-none', text: message || t('search.none') }));
     return;
   }
   const added = new Set(state.games.map((g) => g.path));
@@ -591,8 +649,8 @@ function renderResults(message) {
       hit.title,
       el('span', { class: 'r-sub' }, [
         el('span', { class: `pill ${hit.platform === 'switch2' ? 'pill-s2' : ''}`, text: hit.platform === 'switch2' ? 'Switch 2' : 'Switch' }),
-        hit.kind === 'upgrade' ? el('span', { class: 'pill', text: 'Pacote de melhoria' }) : null,
-        added.has(hit.path) ? el('span', { class: 'pill', text: 'Já na lista' }) : null,
+        hit.kind === 'upgrade' ? el('span', { class: 'pill', text: t('tile.upgrade') }) : null,
+        added.has(hit.path) ? el('span', { class: 'pill', text: t('search.added') }) : null,
       ]),
     ]),
     el('span', { class: 'r-add', 'aria-hidden': 'true', text: '+' }),
@@ -616,18 +674,23 @@ function addFromSearch(hit) {
   loadSize(game);
 }
 
+class SizeError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
 /** Pede o tamanho à função /api/size, que lê a página do produto na eShop. */
 async function loadSize(game) {
   game.sizeStatus = 'loading';
   commit();
   try {
-    if (location.protocol === 'file:') {
-      throw new Error('Abra a página pelo site (ou npm run dev) para buscar tamanhos.');
-    }
+    if (location.protocol === 'file:') throw new SizeError('file');
     const params = new URLSearchParams({ path: game.path });
     const res = await fetch(`/api/size?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ? `Erro: ${data.error}.` : `Erro ${res.status} ao buscar tamanho.`);
+    if (!res.ok) throw new SizeError(data.error || 'unknown');
     game.sizes = data.sizes;
     game.sizesFetchedAt = Date.now();
     game.sizeStatus = 'ok';
@@ -635,7 +698,8 @@ async function loadSize(game) {
   } catch (err) {
     console.error('Falha ao obter tamanho', game.title, err);
     game.sizeStatus = 'error';
-    game.sizeError = err instanceof TypeError ? 'Sem conexão para buscar o tamanho.' : err.message;
+    // guarda o código, não a mensagem, para a tradução acompanhar a troca de idioma
+    game.sizeError = err instanceof SizeError ? err.code : err instanceof TypeError ? 'offline' : 'unknown';
   }
   commit();
 }
@@ -657,6 +721,10 @@ function bindEvents() {
     $(id).addEventListener('input', (e) => { state[key] = Number(e.target.value) || 0; commit(); });
   }
   $('include-wish').addEventListener('change', (e) => { state.includeWish = e.target.checked; commit(); });
+  $('lang-switch').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-lang]');
+    if (button) setLang(button.dataset.lang);
+  });
 
   const input = $('search');
   input.addEventListener('input', scheduleSearch);
@@ -704,9 +772,7 @@ function bindEvents() {
   }
 }
 
-renderConsole();
-renderGames();
-renderComputed();
+renderAll();
 bindEvents();
 bindTooltip();
 refreshStaleSizes();

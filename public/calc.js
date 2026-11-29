@@ -7,12 +7,12 @@
   const GIB = 1024 ** 3;
   const NOMINAL_GB = 1e9;
 
-  // countsBase: se o jogo base é instalado no armazenamento.
+  // countsBase: se o jogo base é instalado no armazenamento; extra: o que o campo adicional representa.
   const OWNERSHIP = {
-    digital: { label: 'Digital', countsBase: true, extraLabel: 'Updates/DLC (GB)' },
-    cart: { label: 'Cartucho', countsBase: false, extraLabel: 'Updates/DLC (GB)' },
-    keycard: { label: 'Game-Key Card', countsBase: true, extraLabel: 'Updates/DLC (GB)' },
-    cart_dl: { label: 'Cartucho + download', countsBase: false, extraLabel: 'Download extra (GB)' },
+    digital: { countsBase: true, extra: 'updates' },
+    cart: { countsBase: false, extra: 'updates' },
+    keycard: { countsBase: true, extra: 'updates' },
+    cart_dl: { countsBase: false, extra: 'download' },
   };
 
   /** Tamanho do jogo para a plataforma do console. Switch 2 roda jogos de Switch 1. */
@@ -32,11 +32,8 @@
     const total = (Number(internalGB) || 0) * NOMINAL_GB;
     const reserved = (Number(reservedGB) || 0) * GIB;
     return [
-      { id: 'internal', label: 'Memória interna', total, reserved, capacity: Math.max(0, total - reserved) },
-      ...cards.map((c, i) => ({
-        id: c.id, label: `Cartão ${i + 1} · ${formatCard(c.gb)}`,
-        total: c.gb * NOMINAL_GB, reserved: 0, capacity: c.gb * NOMINAL_GB,
-      })),
+      { id: 'internal', total, reserved, capacity: Math.max(0, total - reserved) },
+      ...cards.map((c) => ({ id: c.id, total: c.gb * NOMINAL_GB, reserved: 0, capacity: c.gb * NOMINAL_GB })),
     ];
   }
 
@@ -77,8 +74,8 @@
     return null;
   }
 
-  function formatCard(gb) {
-    return gb >= 1000 ? `${(gb / 1000).toLocaleString('pt-BR')} TB` : `${gb} GB`;
+  function formatCard(gb, locale = 'pt-BR') {
+    return gb >= 1000 ? `${(gb / 1000).toLocaleString(locale)} TB` : `${gb} GB`;
   }
 
   const api = { GIB, NOMINAL_GB, OWNERSHIP, sizeForPlatform, requiredBytes, buildDevices, allocate, recommendCard, formatCard };
